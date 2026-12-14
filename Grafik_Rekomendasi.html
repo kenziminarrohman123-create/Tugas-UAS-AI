@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Grafik Evaluasi & Rekomendasi Sistem - Kelompok 11</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+        :root {
+            --bg-outer: #0d131d;
+            --bg-board: #141c27;
+            --bg-card: #1b2533;
+            --bg-card-inner: #222e3f;
+            --border-subtle: rgba(148, 163, 184, 0.16);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent-teal: #2dd4bf;
+            --accent-indigo: #5b5be6;
+            --accent-sky: #38bdf8;
+            --accent-amber: #f59e0b;
+            --accent-emerald: #10b981;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-outer);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .dashboard-frame {
+            width: 100%;
+            max-width: 1220px;
+            background: linear-gradient(180deg, #16202e 0%, #121923 100%);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            border-radius: 16px;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
+            overflow: hidden;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            padding: 24px 24px 18px;
+            border-bottom: 1px solid rgba(45, 212, 191, 0.25);
+            background: radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.08), transparent 70%);
+        }
+
+        .header-kicker {
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.14em;
+            color: #cbd5e1;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+        }
+
+        .header-title {
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: 0.02em;
+            color: #ffffff;
+            margin-bottom: 6px;
+        }
+
+        .header-subtitle {
+            font-size: 14px;
+            font-weight: 400;
+            color: var(--text-secondary);
+        }
+
+        /* Main Grid 2x2 */
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            padding: 22px 24px;
+        }
+
+        @media (max-width: 920px) {
+            .grid-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 20px 22px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        }
+
+        .card-title {
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            color: #f1f5f9;
+            text-transform: uppercase;
+            margin-bottom: 14px;
+        }
+
+        /* CARD 1: Horizontal Ranking Bars */
+        .rec-header-note {
+            text-align: right;
+            font-size: 11px;
+            font-weight: 600;
+            color: #cbd5e1;
+            margin-top: -10px;
+            margin-bottom: 8px;
+        }
+
+        .rec-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .rec-row {
+            display: grid;
+            grid-template-columns: 34px 1fr;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .rank-num {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            text-align: right;
+        }
+
+        .bar-track-wrap {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+        }
+
+        .rec-bar {
+            height: 32px;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 12px;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #ffffff;
+            transition: transform 0.2s ease;
+        }
+
+        .rec-bar:hover {
+            transform: translateX(2px);
+        }
+
+        .bar-1 {
+            width: 100%;
+            background: linear-gradient(90deg, #4f46e5 0%, #5b5be6 100%);
+        }
+
+        .bar-2 {
+            width: 84%;
+            background: linear-gradient(90deg, #0284c7 0%, #38bdf8 100%);
+        }
+
+        .bar-3 {
+            width: 48%;
+            background: linear-gradient(90deg, #d97706 0%, #f59e0b 100%);
+        }
+
+        .outside-score {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #e2e8f0;
+            white-space: nowrap;
+        }
+
+        .axis-scale {
+            margin-left: 44px;
+            margin-top: 12px;
+            padding-top: 6px;
+            border-top: 1px solid rgba(148, 163, 184, 0.2);
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        .axis-caption {
+            text-align: center;
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-top: 6px;
+            margin-left: 44px;
+        }
+
+        /* CARD 3: Benchmark RMSE Model */
+        .bench-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .bench-row {
+            display: grid;
+            grid-template-columns: 138px 1fr 48px;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .bench-label {
+            font-size: 12.5px;
+            font-weight: 500;
+            color: #e2e8f0;
+            text-align: right;
+        }
+
+        .bench-track {
+            width: 100%;
+            height: 22px;
+            background-color: rgba(15, 23, 42, 0.45);
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .bench-fill {
+            height: 100%;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 10px;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+        }
+
+        .bench-best {
+            width: 85.35%;
+            background: linear-gradient(90deg, #0ea5e9 0%, #34d399 100%);
+            color: #06281e;
+        }
+
+        .bench-other-1 {
+            width: 87.46%;
+            background-color: #64748b;
+        }
+
+        .bench-other-2 {
+            width: 88.64%;
+            background-color: #64748b;
+        }
+
+        .bench-other-3 {
+            width: 91.31%;
+            background-color: #64748b;
+        }
+
+        .bench-val {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #f1f5f9;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .bench-axis {
+            margin-left: 150px;
+            margin-right: 60px;
+            margin-top: 10px;
+            padding-top: 6px;
+            border-top: 1px solid rgba(148, 163, 184, 0.2);
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        .bench-caption {
+            text-align: center;
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-top: 6px;
+            margin-left: 90px;
+        }
+
+        /* CARD 2: Sensitivitas Nilai K */
+        .card-2-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 10px;
+        }
+
+        .legend {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .dot-indigo {
+            width: 9px;
+            height: 9px;
+            border-radius: 2px;
+            background-color: var(--accent-indigo);
+            display: inline-block;
+        }
+
+        .dot-sky {
+            width: 9px;
+            height: 9px;
+            border-radius: 2px;
+            background-color: var(--accent-sky);
+            display: inline-block;
+        }
+
+        .k-chart-area {
+            display: grid;
+            grid-template-columns: 34px 1fr;
+            gap: 8px;
+            align-items: stretch;
+            margin-top: 4px;
+        }
+
+        .y-axis {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            font-size: 11px;
+            color: var(--text-secondary);
+            text-align: right;
+            padding-bottom: 24px;
+            height: 165px;
+        }
+
+        .k-bars-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            height: 165px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+            padding-bottom: 0;
+            position: relative;
+            background-image: linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+            background-size: 100% 33.33%;
+        }
+
+        .k-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            position: relative;
+            padding: 6px 6px 0;
+        }
+
+        .k-group.optimal {
+            border: 1.5px dashed rgba(56, 189, 248, 0.55);
+            border-bottom: none;
+            border-radius: 8px 8px 0 0;
+            background: rgba(56, 189, 248, 0.05);
+        }
+
+        .optimal-tag {
+            position: absolute;
+            top: 6px;
+            font-size: 9.5px;
+            font-weight: 700;
+            color: #7dd3fc;
+            letter-spacing: 0.03em;
+        }
+
+        .pair-bars {
+            display: flex;
+            align-items: flex-end;
+            gap: 5px;
+            height: 120px;
+            width: 100%;
+            justify-content: center;
+        }
+
+        .v-bar-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 26px;
+        }
+
+        .v-val {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #e2e8f0;
+            margin-bottom: 4px;
+        }
+
+        .v-bar-rmse {
+            width: 100%;
+            background: linear-gradient(180deg, #6366f1 0%, #4f46e5 100%);
+            border-radius: 3px 3px 0 0;
+        }
+
+        .v-bar-mae {
+            width: 100%;
+            background: linear-gradient(180deg, #7dd3fc 0%, #38bdf8 100%);
+            border-radius: 3px 3px 0 0;
+        }
+
+        .k-labels-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-left: 42px;
+            margin-top: 6px;
+            text-align: center;
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        /* CARD 4: Metrik Evaluasi Kinerja Model */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-top: 4px;
+        }
+
+        @media (max-width: 540px) {
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .metric-box {
+            border-radius: 10px;
+            padding: 18px 12px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .box-rmse {
+            background: linear-gradient(180deg, rgba(79, 70, 229, 0.25) 0%, rgba(49, 46, 129, 0.35) 100%);
+            border-color: rgba(129, 140, 248, 0.35);
+        }
+
+        .box-mae {
+            background: linear-gradient(180deg, rgba(2, 132, 199, 0.25) 0%, rgba(12, 74, 110, 0.35) 100%);
+            border-color: rgba(56, 189, 248, 0.35);
+        }
+
+        .box-prec {
+            background: linear-gradient(180deg, rgba(16, 185, 129, 0.22) 0%, rgba(6, 78, 59, 0.35) 100%);
+            border-color: rgba(52, 211, 153, 0.4);
+        }
+
+        .metric-name {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #cbd5e1;
+        }
+
+        .metric-value {
+            font-size: 26px;
+            font-weight: 800;
+            color: #ffffff;
+            letter-spacing: -0.02em;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .validation-pill {
+            margin-top: 14px;
+            align-self: center;
+            background-color: rgba(15, 23, 42, 0.55);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 6px;
+            padding: 6px 16px;
+            font-size: 11.5px;
+            font-weight: 500;
+            color: #cbd5e1;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 13px 20px;
+            background-color: #101722;
+            border-top: 1px solid rgba(148, 163, 184, 0.14);
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="dashboard-frame">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-kicker">Presentasi Project • Kelompok 11</div>
+            <h1 class="header-title">GRAFIK EVALUASI &amp; REKOMENDASI SISTEM</h1>
+            <p class="header-subtitle">Sistem Rekomendasi Mata Kuliah &amp; Materi Pembelajaran (User-Based CF + KNN)
+            </p>
+        </header>
+
+        <!-- 4 Panel Utama -->
+        <section class="grid-container">
+
+            <!-- Panel 1: Urutan Rekomendasi Mata Kuliah -->
+            <article class="card">
+                <div>
+                    <h2 class="card-title">1. Urutan Rekomendasi Mata Kuliah (Target: Mahasiswa S1)</h2>
+                    <div class="rec-header-note">Rekomendasi Utama</div>
+
+                    <div class="rec-list">
+                        <div class="rec-row">
+                            <span class="rank-num">#1</span>
+                            <div class="bar-track-wrap">
+                                <div class="rec-bar bar-1">
+                                    <span>Jaringan Komputer</span>
+                                    <span>Score: 5.00 / 5.0</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="rec-row">
+                            <span class="rank-num">#2</span>
+                            <div class="bar-track-wrap">
+                                <div class="rec-bar bar-2">
+                                    <span>Basis Data</span>
+                                    <span>Score: 4.52</span>
+                                </div>
+                                <span class="outside-score">4.52 / 5.0</span>
+                            </div>
+                        </div>
+
+                        <div class="rec-row">
+                            <span class="rank-num">#3</span>
+                            <div class="bar-track-wrap">
+                                <div class="rec-bar bar-3">
+                                    <span>Desain UI/UX</span>
+                                </div>
+                                <span class="outside-score">2.96 / 5.0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="axis-scale">
+                        <span>1.0</span>
+                        <span>1.5</span>
+                        <span>2.0</span>
+                        <span>2.5</span>
+                        <span>3.0</span>
+                        <span>3.5</span>
+                        <span>4.0</span>
+                        <span>4.5</span>
+                        <span>5.0</span>
+                    </div>
+                    <div class="axis-caption">Predicted Score (Skala Rating 1.0 – 5.0)</div>
+                </div>
+            </article>
+
+            <!-- Panel 3: Benchmark RMSE Model -->
+            <article class="card">
+                <div>
+                    <h2 class="card-title">3. Benchmark RMSE Model (Khouibiri et al., 2023)</h2>
+
+                    <div class="bench-list">
+                        <div class="bench-row">
+                            <span class="bench-label">User-Based CF KNN</span>
+                            <div class="bench-track">
+                                <div class="bench-fill bench-best">TERBAIK / TERENDAH</div>
+                            </div>
+                            <span class="bench-val">0.8535</span>
+                        </div>
+
+                        <div class="bench-row">
+                            <span class="bench-label">Co-Clustering</span>
+                            <div class="bench-track">
+                                <div class="bench-fill bench-other-1"></div>
+                            </div>
+                            <span class="bench-val">0.8746</span>
+                        </div>
+
+                        <div class="bench-row">
+                            <span class="bench-label">Slope-One</span>
+                            <div class="bench-track">
+                                <div class="bench-fill bench-other-2"></div>
+                            </div>
+                            <span class="bench-val">0.8864</span>
+                        </div>
+
+                        <div class="bench-row">
+                            <span class="bench-label">NMF</span>
+                            <div class="bench-track">
+                                <div class="bench-fill bench-other-3"></div>
+                            </div>
+                            <span class="bench-val">0.9131</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="bench-axis">
+                        <span>0.0</span>
+                        <span>0.2</span>
+                        <span>0.4</span>
+                        <span>0.6</span>
+                        <span>0.8</span>
+                        <span>1.0</span>
+                    </div>
+                    <div class="bench-caption">Nilai RMSE lebih rendah = prediksi lebih akurat</div>
+                </div>
+            </article>
+
+            <!-- Panel 2: Sensitivitas Nilai K -->
+            <article class="card">
+                <div>
+                    <div class="card-2-header">
+                        <h2 class="card-title" style="margin-bottom:0;">2. Sensitivitas Nilai K (RMSE &amp; MAE)</h2>
+                        <div class="legend">
+                            <div class="legend-item"><span class="dot-indigo"></span> RMSE (Indigo)</div>
+                            <div class="legend-item"><span class="dot-sky"></span> MAE (Sky Blue)</div>
+                        </div>
+                    </div>
+
+                    <div class="k-chart-area">
+                        <div class="y-axis">
+                            <span>1.5</span>
+                            <span>1.0</span>
+                            <span>0.5</span>
+                            <span>0.0</span>
+                        </div>
+
+                        <div class="k-bars-grid">
+                            <!-- K = 1 -->
+                            <div class="k-group">
+                                <div class="pair-bars">
+                                    <div class="v-bar-wrap">
+                                        <span class="v-val">1.15</span>
+                                        <div class="v-bar-rmse" style="height: 92px;"></div>
+                                    </div>
+                                    <div class="v-bar-wrap">
+                                        <span class="v-val">0.80</span>
+                                        <div class="v-bar-mae" style="height: 64px;"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- K = 2 (Optimal) -->
+                            <div class="k-group optimal">
+                                <span class="optimal-tag">K=2 OPTIMAL</span>
+                                <div class="pair-bars">
+                                    <div class="v-bar-wrap">
+                                        <span class="v-val">1.09</span>
+                                        <div class="v-bar-rmse" style="height: 87px;"></div>
+                                    </div>
+                                    <div class="v-bar-wrap">
+                                        <span class="v-val">0.90</span>
+                                        <div class="v-bar-mae" style="height: 72px;"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- K = 3 -->
+                            <div class="k-group">
+                                <div class="pair-bars">
+                                    <div class="v-bar-wrap">
+                                        <span class="v-val">1.13</span>
+                                        <div class="v-bar-rmse" style="height: 90px;"></div>
+                                    </div>
+                                    <div class="v-bar-wrap">
+                                        <span class="v-val">0.89</span>
+                                        <div class="v-bar-mae" style="height: 71px;"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- K = 5 -->
+                            <div class="k-group">
+                                <div class="pair-bars">
+                                    <div class="v-bar-wrap">
+                                        <span class="v-val">1.14</span>
+                                        <div class="v-bar-rmse" style="height: 91px;"></div>
+                                    </div>
+                                    <div class="v-bar-wrap">
+                                        <span class="v-val">0.91</span>
+                                        <div class="v-bar-mae" style="height: 73px;"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="k-labels-row">
+                        <span>K = 1</span>
+                        <span style="color:#7dd3fc;">K = 2</span>
+                        <span>K = 3</span>
+                        <span>K = 5</span>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Panel 4: Metrik Evaluasi Kinerja Model -->
+            <article class="card">
+                <div>
+                    <h2 class="card-title">4. Metrik Evaluasi Kinerja Model (K=2)</h2>
+
+                    <div class="metrics-grid">
+                        <div class="metric-box box-rmse">
+                            <div class="metric-name">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#818cf8"
+                                    stroke-width="2.2">
+                                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                                </svg>
+                                <span>RMSE</span>
+                            </div>
+                            <div class="metric-value">1.0899</div>
+                        </div>
+
+                        <div class="metric-box box-mae">
+                            <div class="metric-name">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38bdf8"
+                                    stroke-width="2.2">
+                                    <circle cx="12" cy="8" r="4"></circle>
+                                    <path d="M4 20c1.5-4 14.5-4 16 0"></path>
+                                </svg>
+                                <span>MAE</span>
+                            </div>
+                            <div class="metric-value">0.9023</div>
+                        </div>
+
+                        <div class="metric-box box-prec">
+                            <div class="metric-name">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#34d399"
+                                    stroke-width="2.2">
+                                    <circle cx="12" cy="12" r="9"></circle>
+                                    <circle cx="12" cy="12" r="5"></circle>
+                                    <circle cx="12" cy="12" r="1.5" fill="#34d399"></circle>
+                                </svg>
+                                <span>Precision@2</span>
+                            </div>
+                            <div class="metric-value">85.0%</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="validation-pill">
+                    Leave-One-Out Validation • Target: S1
+                </div>
+            </article>
+
+        </section>
+
+        <!-- Footer -->
+        <footer class="footer">
+            Referensi Utama: Khouibiri et al. (2023) &nbsp;|&nbsp; Kelompok 11 - Universitas
+        </footer>
+    </main>
+
+</body>
+
+</html>
