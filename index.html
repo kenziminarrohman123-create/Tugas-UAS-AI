@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sistem Rekomendasi & Grafik Evaluasi KNN - Kelompok 11</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+    </style>
+</head>
+
+<body class="p-4 md:p-8">
+    <div class="max-w-6xl mx-auto space-y-6">
+
+        <!-- Header -->
+        <header
+            class="bg-slate-900 text-white rounded-2xl p-6 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+                <div
+                    class="inline-flex items-center gap-2 text-xs font-semibold bg-blue-600/30 border border-blue-400/30 text-blue-200 px-3 py-1 rounded-full mb-2">
+                    <span>KELOMPOK 11</span>
+                    <span>•</span>
+                    <span>USER-BASED COLLABORATIVE FILTERING + KNN</span>
+                </div>
+                <h1 class="text-2xl font-bold">Sistem Rekomendasi Mata Kuliah & Materi Pembelajaran</h1>
+                <p class="text-slate-300 text-sm mt-1">
+                    Simulasi rekomendasi personal, impor dataset CSV/JSON, serta grafik evaluasi performa model (RMSE,
+                    MAE, Precision@K).
+                </p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button onclick="downloadSampleCSV()"
+                    class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-medium px-3.5 py-2 rounded-xl transition">
+                    Unduh Contoh CSV
+                </button>
+                <button onclick="loadDefaultPPTData()"
+                    class="bg-blue-600 hover:bg-blue-500 text-xs font-semibold px-3.5 py-2 rounded-xl transition">
+                    Reset ke Data PPT
+                </button>
+            </div>
+        </header>
+
+        <!-- Panel Input File & Parameter Model -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Upload Data -->
+            <div class="lg:col-span-2 bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                <h2 class="text-base font-bold text-slate-800 mb-1">1. Impor Data Interaksi Mahasiswa</h2>
+                <p class="text-xs text-slate-500 mb-4">
+                    Mendukung format <b>Long Format</b> (<code>user_id, item_id, rating</code> — OULAD / Coursera)
+                    maupun <b>Matrix Format</b> (baris = mahasiswa, kolom = mata kuliah).
+                </p>
+
+                <label for="fileInput"
+                    class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-blue-500 bg-slate-50 hover:bg-blue-50/40 rounded-xl p-5 cursor-pointer transition">
+                    <svg class="w-8 h-8 text-blue-600 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                    </svg>
+                    <span class="text-sm font-semibold text-slate-700" id="fileNameLabel">Klik untuk memilih file .CSV
+                        atau .JSON</span>
+                    <span class="text-xs text-slate-400 mt-1">Otomatis memperbarui prediksi dan grafik evaluasi</span>
+                    <input id="fileInput" type="file" accept=".csv,.json" class="hidden"
+                        onchange="handleFileUpload(event)" />
+                </label>
+
+                <div id="uploadStatus"
+                    class="mt-3 text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-lg">
+                    Status: Menggunakan data simulasi Matriks Rating PPT (4 Mahasiswa × 5 Mata Kuliah).
+                </div>
+            </div>
+
+            <!-- Kontrol KNN -->
+            <div
+                class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 flex flex-col justify-between space-y-4">
+                <div>
+                    <h2 class="text-base font-bold text-slate-800 mb-1">2. Konfigurasi Model KNN</h2>
+                    <p class="text-xs text-slate-500 mb-4">Sesuaikan parameter algoritma (Slide 8 & 11).</p>
+
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Mahasiswa Target (Pengguna
+                                Aktif)</label>
+                            <select id="targetUserSelect" onchange="runAll()"
+                                class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white font-medium"></select>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Jumlah Tetangga
+                                    (K)</label>
+                                <select id="kValueSelect" onchange="runAll()"
+                                    class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white font-medium">
+                                    <option value="1">K = 1</option>
+                                    <option value="2" selected>K = 2</option>
+                                    <option value="3">K = 3</option>
+                                    <option value="5">K = 5</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Metrik Similarity</label>
+                                <select id="simMetricSelect" onchange="runAll()"
+                                    class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white font-medium">
+                                    <option value="cosine" selected>Cosine</option>
+                                    <option value="pearson">Pearson</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-3 border-t border-slate-100">
+                    <label class="flex items-start gap-2 text-xs text-slate-600 cursor-pointer">
+                        <input type="checkbox" id="academicFilterCheck" checked onchange="runAll()"
+                            class="mt-0.5 rounded text-blue-600" />
+                        <span>Aktifkan <b>Filter Prasyarat Akademik</b> (item pertama katalog wajib ≥ 3)</span>
+                    </label>
+                </div>
+            </div>
+        </section>
+
+        <!-- DASHBOARD GRAFIK EVALUASI MODEL -->
+        <section class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+                        3. Grafik Evaluasi Keakuratan Model (Leave-One-Out Validation)
+                    </h2>
+                    <p class="text-xs text-slate-500">
+                        Visualisasi perbandingan error (RMSE & MAE) antar nilai K, rating aktual vs prediksi, serta
+                        benchmark paper Khouibiri et al. (2023).
+                    </p>
+                </div>
+                <div class="flex gap-2">
+                    <span id="badgeRMSE"
+                        class="text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 px-3 py-1 rounded-full">RMSE:
+                        —</span>
+                    <span id="badgeMAE"
+                        class="text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 px-3 py-1 rounded-full">MAE:
+                        —</span>
+                    <span id="badgePrec"
+                        class="text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1 rounded-full">Precision@2:
+                        —</span>
+                </div>
+            </div>
+
+            <!-- Grid 3 Grafik Chart.js -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Grafik 1: Sensitivitas Nilai K -->
+                <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/50 flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-xs font-bold text-slate-700 uppercase">A. Sensitivitas Error Terhadap Nilai K
+                        </h3>
+                        <p class="text-[11px] text-slate-500 mb-3">Membandingkan RMSE dan MAE pada K = 1, 2, 3, 5 (lebih
+                            rendah lebih akurat).</p>
+                    </div>
+                    <div class="relative h-56 w-full">
+                        <canvas id="kSensitivityChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Grafik 2: Aktual vs Prediksi -->
+                <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/50 flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-xs font-bold text-slate-700 uppercase">B. Rating Aktual vs Prediksi Model</h3>
+                        <p class="text-[11px] text-slate-500 mb-3">Perbandingan nilai asli mahasiswa dengan tebakan
+                            model pada K terpilih.</p>
+                    </div>
+                    <div class="relative h-56 w-full">
+                        <canvas id="actualVsPredChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Grafik 3: Benchmark Paper Khouibiri et al. (2023) -->
+                <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/50 flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-xs font-bold text-slate-700 uppercase">C. Benchmark Paper Khouibiri et al.
+                            (2023)</h3>
+                        <p class="text-[11px] text-slate-500 mb-3">Referensi nilai RMSE 4 algoritma Collaborative
+                            Filtering (Slide 13).</p>
+                    </div>
+                    <div class="relative h-56 w-full">
+                        <canvas id="benchmarkChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Hasil Rekomendasi & Top-K Neighbors -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Daftar Rekomendasi -->
+            <div class="lg:col-span-2 bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                <div class="mb-4">
+                    <h2 class="text-base font-bold text-slate-800">4. Hasil Prediksi & Urutan Rekomendasi Terbaik</h2>
+                    <p class="text-xs text-slate-500">Item yang belum dinilai oleh pengguna target diurutkan berdasarkan
+                        skor prediksi tertinggi.</p>
+                </div>
+
+                <div id="recommendationList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
+
+            <!-- Top-K Tetangga Terdekat -->
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                <h2 class="text-base font-bold text-slate-800 mb-1">Top-K Tetangga Terdekat</h2>
+                <p class="text-xs text-slate-500 mb-4">Mahasiswa dengan pola preferensi paling mirip dengan target.</p>
+                <div id="neighborsList" class="space-y-3"></div>
+            </div>
+        </section>
+
+        <!-- Matriks User-Item -->
+        <section class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div>
+                    <h2 class="text-base font-bold text-slate-800">5. Matriks Interaksi Mahasiswa – Item</h2>
+                    <p class="text-xs text-slate-500">Tanda <b>?</b> menandakan item kosong yang diprediksi oleh model
+                        KNN.</p>
+                </div>
+                <div class="text-xs text-slate-500" id="matrixStats"></div>
+            </div>
+            <div class="overflow-x-auto max-h-80">
+                <table class="w-full text-xs text-center border-collapse">
+                    <thead id="matrixHead" class="bg-slate-100 text-slate-700 uppercase sticky top-0"></thead>
+                    <tbody id="matrixBody" class="divide-y divide-slate-200"></tbody>
+                </table>
+            </div>
+        </section>
+
+    </div>
+
+    <script>
+        // Data Bawaan PPT (Slide 9)
+        const pptDefaultMatrix = {
+            users: ['S1', 'S2', 'S3', 'S4'],
+            items: ['Algoritma', 'Python', 'Basis Data', 'Jaringan', 'UI/UX'],
+            ratings: {
+                S1: { 'Algoritma': 5, 'Python': 4, 'Basis Data': null, 'Jaringan': null, 'UI/UX': null },
+                S2: { 'Algoritma': 5, 'Python': 4, 'Basis Data': 5, 'Jaringan': null, 'UI/UX': 2 },
+                S3: { 'Algoritma': 2, 'Python': 2, 'Basis Data': 4, 'Jaringan': 5, 'UI/UX': 5 },
+                S4: { 'Algoritma': 4, 'Python': 3, 'Basis Data': 4, 'Jaringan': 5, 'UI/UX': 4 }
+            }
+        };
+
+        let dataset = JSON.parse(JSON.stringify(pptDefaultMatrix));
+        let kChartInstance = null;
+        let actPredChartInstance = null;
+        let benchmarkChartInstance = null;
+
+        function loadDefaultPPTData() {
+            dataset = JSON.parse(JSON.stringify(pptDefaultMatrix));
+            document.getElementById('fileNameLabel').textContent = 'Klik untuk memilih file .CSV atau .JSON';
+            document.getElementById('uploadStatus').textContent = 'Status: Menggunakan data simulasi Matriks Rating PPT (4 Mahasiswa × 5 Mata Kuliah).';
+            populateUserDropdown();
+            runAll();
+        }
+
+        function downloadSampleCSV() {
+            const csvRows = [
+                'user_id,item_id,rating',
+                'S1,Algoritma,5',
+                'S1,Python,4',
+                'S2,Algoritma,5',
+                'S2,Python,4',
+                'S2,Basis Data,5',
+                'S2,UI/UX,2',
+                'S3,Algoritma,2',
+                'S3,Python,2',
+                'S3,Basis Data,4',
+                'S3,Jaringan,5',
+                'S3,UI/UX,5',
+                'S4,Algoritma,4',
+                'S4,Python,3',
+                'S4,Basis Data,4',
+                'S4,Jaringan,5',
+                'S4,UI/UX,4',
+                'S5,Algoritma,5',
+                'S5,Basis Data,4',
+                'S5,Jaringan,4'
+            ];
+            const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'dataset_rekomendasi_mahasiswa.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            document.getElementById('fileNameLabel').textContent = `File terpilih: ${file.name}`;
+
+            if (file.name.endsWith('.json')) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        parseRecordsToMatrix(JSON.parse(e.target.result), file.name);
+                    } catch (err) {
+                        alert('Format JSON tidak valid.');
+                    }
+                };
+                reader.readAsText(file);
+            } else {
+                Papa.parse(file, {
+                    header: true,
+                    skipEmptyLines: true,
+                    complete: (results) => parseRecordsToMatrix(results.data, file.name)
+                });
+            }
+        }
+
+        function parseRecordsToMatrix(rows, fileName) {
+            if (!rows || rows.length === 0) return;
+            const headers = Object.keys(rows[0]).map(h => h.trim());
+            const userCol = headers.find(h => ['user_id', 'mahasiswa', 'student_id', 'id_student', 'reviewer', 'user'].includes(h.toLowerCase()));
+            const itemCol = headers.find(h => ['item_id', 'matakuliah', 'mata_kuliah', 'course_id', 'code_module', 'item', 'course'].includes(h.toLowerCase()));
+            const ratingCol = headers.find(h => ['rating', 'nilai', 'score', 'sum_click', 'skor'].includes(h.toLowerCase()));
+
+            const usersSet = new Set();
+            const itemsSet = new Set();
+            const ratingsMap = {};
+
+            if (userCol && itemCol && ratingCol) {
+                let maxVal = 0;
+                rows.forEach(r => {
+                    const val = parseFloat(r[ratingCol]);
+                    if (!isNaN(val) && val > maxVal) maxVal = val;
+                });
+                const needScale = maxVal > 5;
+
+                rows.slice(0, 2000).forEach(r => {
+                    const u = String(r[userCol]).trim();
+                    const i = String(r[itemCol]).trim();
+                    let val = parseFloat(r[ratingCol]);
+                    if (!u || !i || isNaN(val)) return;
+                    if (needScale && maxVal > 0) {
+                        val = Math.max(1, Math.min(5, Math.round((val / maxVal) * 4 + 1)));
+                    }
+                    usersSet.add(u);
+                    itemsSet.add(i);
+                    if (!ratingsMap[u]) ratingsMap[u] = {};
+                    ratingsMap[u][i] = val;
+                });
+            } else {
+                const idKey = headers[0];
+                const itemKeys = headers.slice(1);
+                itemKeys.forEach(i => itemsSet.add(i));
+
+                rows.slice(0, 100).forEach(r => {
+                    const u = String(r[idKey]).trim();
+                    if (!u) return;
+                    usersSet.add(u);
+                    ratingsMap[u] = {};
+                    itemKeys.forEach(i => {
+                        const rawVal = r[i];
+                        const num = parseFloat(rawVal);
+                        ratingsMap[u][i] = (!rawVal || rawVal === '-' || rawVal === '—' || isNaN(num)) ? null : num;
+                    });
+                });
+            }
+
+            const users = Array.from(usersSet).slice(0, 50);
+            const items = Array.from(itemsSet).slice(0, 25);
+            users.forEach(u => {
+                if (!ratingsMap[u]) ratingsMap[u] = {};
+                items.forEach(i => { if (ratingsMap[u][i] === undefined) ratingsMap[u][i] = null; });
+            });
+
+            dataset = { users, items, ratings: ratingsMap };
+            document.getElementById('uploadStatus').textContent =
+                `Berhasil memuat "${fileName}": ${users.length} Mahasiswa × ${items.length} Item.`;
+            populateUserDropdown();
+            runAll();
+        }
+
+        function populateUserDropdown() {
+            const sel = document.getElementById('targetUserSelect');
+            sel.innerHTML = dataset.users.map(u => `<option value="${u}">${u}</option>`).join('');
+        }
+
+        function computeSimilarity(u1, u2, metric, excludeItem = null) {
+            const common = dataset.items.filter(i =>
+                i !== excludeItem && dataset.ratings[u1][i] !== null && dataset.ratings[u2][i] !== null
+            );
+            if (common.length === 0) return 0;
+
+            if (metric === 'pearson') {
+                if (common.length < 2) return 0;
+                const mean1 = common.reduce((s, i) => s + dataset.ratings[u1][i], 0) / common.length;
+                const mean2 = common.reduce((s, i) => s + dataset.ratings[u2][i], 0) / common.length;
+                let num = 0, d1 = 0, d2 = 0;
+                common.forEach(i => {
+                    const a = dataset.ratings[u1][i] - mean1;
+                    const b = dataset.ratings[u2][i] - mean2;
+                    num += a * b;
+                    d1 += a * a;
+                    d2 += b * b;
+                });
+                return (d1 === 0 || d2 === 0) ? 0 : num / (Math.sqrt(d1) * Math.sqrt(d2));
+            } else {
+                let dot = 0, n1 = 0, n2 = 0;
+                common.forEach(i => {
+                    const a = dataset.ratings[u1][i];
+                    const b = dataset.ratings[u2][i];
+                    dot += a * b;
+                    n1 += a * a;
+                    n2 += b * b;
+                });
+                return (n1 === 0 || n2 === 0) ? 0 : dot / (Math.sqrt(n1) * Math.sqrt(n2));
+            }
+        }
+
+        function predictSingleRating(targetUser, targetItem, k, metric, excludeItem = null) {
+            const neighbors = dataset.users
+                .filter(u => u !== targetUser && dataset.ratings[u][targetItem] !== null)
+                .map(u => ({ user: u, sim: computeSimilarity(targetUser, u, metric, excludeItem) }))
+                .filter(n => n.sim > 0)
+                .sort((a, b) => b.sim - a.sim)
+                .slice(0, k);
+
+            let num = 0, den = 0;
+            neighbors.forEach(n => {
+                num += n.sim * dataset.ratings[n.user][targetItem];
+                den += n.sim;
+            });
+            return den > 0 ? num / den : null;
+        }
+
+        function evaluateForK(k, metric) {
+            let sqErr = 0, absErr = 0, count = 0;
+            const samples = [];
+
+            dataset.users.forEach(u => {
+                dataset.items.forEach(i => {
+                    const actual = dataset.ratings[u][i];
+                    if (actual !== null) {
+                        const pred = predictSingleRating(u, i, k, metric, i);
+                        if (pred !== null) {
+                            const err = Math.abs(actual - pred);
+                            sqErr += err * err;
+                            absErr += err;
+                            count++;
+                            samples.push({ label: `${u}-${i.slice(0, 6)}`, actual, pred });
+                        }
+                    }
+                });
+            });
+
+            let precSum = 0, precUsers = 0;
+            dataset.users.forEach(u => {
+                const uSamples = samples.filter(s => s.label.startsWith(u + '-')).sort((a, b) => b.pred - a.pred).slice(0, 2);
+                if (uSamples.length > 0) {
+                    const hits = uSamples.filter(s => s.actual >= 4).length;
+                    precSum += hits / uSamples.length;
+                    precUsers++;
+                }
+            });
+
+            return {
+                rmse: count > 0 ? Math.sqrt(sqErr / count) : 0,
+                mae: count > 0 ? absErr / count : 0,
+                precision: precUsers > 0 ? (precSum / precUsers) * 100 : 0,
+                samples
+            };
+        }
+
+        function renderCharts(currentK, metric, currentEval) {
+            const kValues = [1, 2, 3, 5].filter(val => val < dataset.users.length);
+            const kLabels = kValues.map(v => `K = ${v}`);
+            const rmseData = [];
+            const maeData = [];
+
+            kValues.forEach(kv => {
+                const res = evaluateForK(kv, metric);
+                rmseData.push(Number(res.rmse.toFixed(4)));
+                maeData.push(Number(res.mae.toFixed(4)));
+            });
+
+            // 1. Chart Sensitivitas K
+            if (kChartInstance) kChartInstance.destroy();
+            kChartInstance = new Chart(document.getElementById('kSensitivityChart'), {
+                type: 'bar',
+                data: {
+                    labels: kLabels,
+                    datasets: [
+                        { label: 'RMSE', data: rmseData, backgroundColor: '#4f46e5', borderRadius: 6 },
+                        { label: 'MAE', data: maeData, backgroundColor: '#0ea5e9', borderRadius: 6 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } },
+                    scales: { y: { beginAtZero: true, grid: { color: '#e2e8f0' } }, x: { grid: { display: false } } }
+                }
+            });
+
+            // 2. Chart Aktual vs Prediksi (maks 10 sampel agar rapi)
+            const sliceSamples = currentEval.samples.slice(0, 10);
+            if (actPredChartInstance) actPredChartInstance.destroy();
+            actPredChartInstance = new Chart(document.getElementById('actualVsPredChart'), {
+                type: 'line',
+                data: {
+                    labels: sliceSamples.map(s => s.label),
+                    datasets: [
+                        {
+                            label: 'Rating Asli',
+                            data: sliceSamples.map(s => s.actual),
+                            borderColor: '#10b981',
+                            backgroundColor: '#10b981',
+                            tension: 0.25,
+                            pointRadius: 4
+                        },
+                        {
+                            label: `Prediksi (K=${currentK})`,
+                            data: sliceSamples.map(s => Number(s.pred.toFixed(2))),
+                            borderColor: '#f59e0b',
+                            backgroundColor: '#f59e0b',
+                            borderDash: [5, 5],
+                            tension: 0.25,
+                            pointRadius: 4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } },
+                    scales: { y: { min: 0, max: 5.5, grid: { color: '#e2e8f0' } }, x: { ticks: { font: { size: 9 } } } }
+                }
+            });
+
+            // 3. Chart Benchmark Paper Khouibiri et al. (2023)
+            if (benchmarkChartInstance) benchmarkChartInstance.destroy();
+            benchmarkChartInstance = new Chart(document.getElementById('benchmarkChart'), {
+                type: 'bar',
+                data: {
+                    labels: ['User-CF KNN', 'Co-Clustering', 'Slope-One', 'NMF'],
+                    datasets: [{
+                        label: 'RMSE Paper',
+                        data: [0.8535, 0.8746, 0.8864, 0.9131],
+                        backgroundColor: ['#2563eb', '#94a3b8', '#94a3b8', '#94a3b8'],
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { x: { min: 0.8, max: 0.95, grid: { color: '#e2e8f0' } }, y: { grid: { display: false } } }
+                }
+            });
+        }
+
+        function runAll() {
+            const target = document.getElementById('targetUserSelect').value;
+            const k = parseInt(document.getElementById('kValueSelect').value);
+            const metric = document.getElementById('simMetricSelect').value;
+            const useFilter = document.getElementById('academicFilterCheck').checked;
+
+            // Evaluasi & Render Grafik
+            const currentEval = evaluateForK(k, metric);
+            document.getElementById('badgeRMSE').textContent = `RMSE: ${currentEval.rmse.toFixed(4)}`;
+            document.getElementById('badgeMAE').textContent = `MAE: ${currentEval.mae.toFixed(4)}`;
+            document.getElementById('badgePrec').textContent = `Precision@2: ${currentEval.precision.toFixed(1)}%`;
+            renderCharts(k, metric, currentEval);
+
+            // Hitung similarity ke semua pengguna lain
+            const neighbors = dataset.users
+                .filter(u => u !== target)
+                .map(u => ({ user: u, sim: computeSimilarity(target, u, metric) }))
+                .sort((a, b) => b.sim - a.sim);
+
+            const topK = neighbors.slice(0, k);
+            const topKIds = new Set(topK.map(n => n.user));
+
+            // Render Top-K Neighbors
+            const neighborsDiv = document.getElementById('neighborsList');
+            neighborsDiv.innerHTML = topK.map((n, idx) => `
+        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="flex items-center gap-2.5">
+            <span class="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center">${idx + 1}</span>
+            <div>
+              <div class="text-sm font-bold text-slate-800">${n.user}</div>
+              <div class="text-[11px] text-slate-500">Tetangga Terdekat</div>
+            </div>
+          </div>
+          <div class="text-right">
+            <div class="text-xs font-mono font-bold text-emerald-700">${n.sim.toFixed(3)}</div>
+            <div class="text-[10px] text-slate-400">Similarity</div>
+          </div>
+        </div>
+      `).join('') || '<p class="text-xs text-slate-400">Tidak ada tetangga ditemukan.</p>';
+
+            // Prediksi & Urutkan Item Terbaik
+            const unratedItems = dataset.items.filter(i => dataset.ratings[target][i] === null);
+            const firstItem = dataset.items[0];
+            const firstRating = dataset.ratings[target][firstItem];
+
+            const predictions = unratedItems.map(item => {
+                const score = predictSingleRating(target, item, k, metric);
+                const isBlocked = useFilter && item !== firstItem && (firstRating === null || firstRating < 3);
+                return { item, score, isBlocked };
+            }).sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
+
+            const recDiv = document.getElementById('recommendationList');
+            if (predictions.length === 0) {
+                recDiv.innerHTML = `<div class="col-span-2 text-xs text-slate-500 bg-slate-50 p-4 rounded-xl">Mahasiswa <b>${target}</b> sudah menilai seluruh item pada dataset ini.</div>`;
+            } else {
+                recDiv.innerHTML = predictions.map((p, idx) => `
+          <div class="p-4 rounded-xl border ${p.isBlocked ? 'bg-amber-50/60 border-amber-200' : 'bg-slate-50 border-slate-200'} flex flex-col justify-between">
+            <div class="flex justify-between items-start gap-2">
+              <div>
+                <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded ${p.isBlocked ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-700'}">
+                  ${p.isBlocked ? 'Tertahan Prasyarat' : `Rank #${idx + 1}`}
+                </span>
+                <h3 class="font-bold text-slate-800 text-sm mt-1.5">${p.item}</h3>
+              </div>
+              <div class="text-right">
+                <div class="text-[10px] text-slate-400">Prediksi</div>
+                <div class="text-lg font-bold ${p.isBlocked ? 'text-amber-700' : 'text-indigo-700'}">
+                  ${p.score !== null ? p.score.toFixed(2) : 'N/A'}
+                </div>
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-600 mt-2">
+              ${p.isBlocked
+                        ? `Prasyarat <b>${firstItem}</b> belum terpenuhi (minimal rating 3).`
+                        : p.score !== null
+                            ? `Dihitung dari rata-rata terbobot ${k} tetangga terdekat.`
+                            : 'Belum ada tetangga Top-K yang menilai item ini.'}
+            </p>
+          </div>
+        `).join('');
+            }
+
+            // Render Matriks
+            const head = document.getElementById('matrixHead');
+            head.innerHTML = `<tr>
+        <th class="p-2.5 text-left">Mahasiswa</th>
+        ${dataset.items.map(i => `<th class="p-2.5">${i}</th>`).join('')}
+      </tr>`;
+
+            const body = document.getElementById('matrixBody');
+            body.innerHTML = dataset.users.map(u => {
+                const isTarget = u === target;
+                const isNeighbor = topKIds.has(u);
+                return `<tr class="${isTarget ? 'bg-blue-50 font-bold text-blue-900' : isNeighbor ? 'bg-emerald-50/50' : ''}">
+          <td class="p-2.5 text-left whitespace-nowrap">
+            ${u}
+            ${isTarget ? '<span class="ml-1 text-[10px] bg-blue-600 text-white px-1.5 py-0.5 rounded">Target</span>' : ''}
+            ${isNeighbor ? '<span class="ml-1 text-[10px] bg-emerald-600 text-white px-1.5 py-0.5 rounded">Top-K</span>' : ''}
+          </td>
+          ${dataset.items.map(i => {
+                    const val = dataset.ratings[u][i];
+                    if (isTarget && val === null) {
+                        return `<td class="p-2.5 text-indigo-600 font-bold bg-indigo-50/70">?</td>`;
+                    }
+                    return `<td class="p-2.5">${val !== null ? val : '—'}</td>`;
+                }).join('')}
+        </tr>`;
+            }).join('');
+
+            document.getElementById('matrixStats').textContent =
+                `Total: ${dataset.users.length} Mahasiswa • ${dataset.items.length} Item`;
+        }
+
+        populateUserDropdown();
+        runAll();
+    </script>
+</body>
+
+</html>
